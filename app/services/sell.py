@@ -1,7 +1,7 @@
 # app/services/sell.py
 
 from app.clients.upbit_client import get_upbit_client
-from app.services.state import get_total_volume, get_entry_price
+from app.services.state import delete_position, get_total_volume, get_entry_price
 from app.services.config import apply_pnl, FEE_BUY, FEE_SELL
 import math
 import time
@@ -45,7 +45,7 @@ def execute_sell_all(symbol: str, profile: str = "webhook1"):
             raise Exception("진입가가 유효하지 않습니다.")
 
         sell_res = upbit.sell_market_order(symbol, total_volume)
-        print(f"[SELL] ({profile}) {symbol} 시장가 청산 요청: vol={total_volume}, res={sell_res}")
+        print(f"[SELL] ({profile}) {symbol} market sell requested: vol={total_volume}")
 
         uuid = sell_res.get("uuid") if sell_res else None
         if not uuid:
@@ -66,6 +66,7 @@ def execute_sell_all(symbol: str, profile: str = "webhook1"):
 
         # webhook1만 자본에 반영 / webhook2는 무시됨
         apply_pnl(pnl, profile)
+        delete_position(profile, symbol)
 
         print(f"[PNL] ({profile}) {symbol} realized={pnl:.2f}원  "
               f"(buy_cost={buy_cost:.2f}, sell_revenue={sell_revenue:.2f}, "

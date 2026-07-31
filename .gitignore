@@ -1,10 +1,8 @@
-<<<<<<< HEAD
 .env
 venv/
 __pycache__/
 *.pyc
 
-=======
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -212,4 +210,6 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
->>>>>>> d8e4810ee4d47e139e9bcd1872a1ffd1d30317c6
+
+# Runtime trading state
+state.json

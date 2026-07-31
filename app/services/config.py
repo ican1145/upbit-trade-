@@ -16,9 +16,18 @@ if not UPBIT_ACCESS_KEY or not UPBIT_SECRET_KEY:
     raise ValueError("Upbit API 키가 설정되지 않았습니다. .env 파일을 확인하세요.")
 
 # ===== 자본 관리 설정 =====
-INITIAL_CAPITAL = 200_000  # 초기 자본 (원) — 프로그램 재시작 시 이 값으로 초기화
+INITIAL_CAPITAL = 2_000_000  # 초기 자본 (원) — 프로그램 재시작 시 이 값으로 초기화
 FEE_BUY  = 0.0005            # 매수 수수료
 FEE_SELL = 0.0005            # 매도 수수료
+COUNTER_UNIT = 500_000
+
+try:
+    MAX_COUNTER = int(os.getenv("MAX_COUNTER", "2000"))
+except ValueError as exc:
+    raise ValueError("MAX_COUNTER must be a positive integer.") from exc
+
+if MAX_COUNTER <= 0:
+    raise ValueError("MAX_COUNTER must be a positive integer.")
 
 # webhook1(복리) 기반 자본 변수
 _CURRENT_CAPITAL = INITIAL_CAPITAL

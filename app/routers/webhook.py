@@ -1,7 +1,8 @@
 # app/routers/webhook.py
 
 from fastapi import APIRouter, Request
-from app.services import buy, sell
+from fastapi.responses import JSONResponse
+from app.services import buy, sell, webhook4 as webhook4_service
 
 router = APIRouter()
 
@@ -49,3 +50,33 @@ async def webhook2(request: Request):
         return {"message": f"[webhook2] Sell executed for {symbol}", "result": result}
 
     return {"error": "Invalid action"}
+
+
+@router.post("/webhook4")
+async def webhook4(request: Request):
+    try:
+        data = await request.json()
+        symbol = webhook4_service.normalize_symbol(data.get("symbol"))
+        action = webhook4_service.normalize_action(data.get("action"))
+    except (ValueError, AttributeError):
+        return JSONResponse(
+            status_code=400,
+            content={"error": "Invalid payload or action"},
+        )
+
+    result = webhook4_service.execute(
+        action,
+        symbol,
+        counter=data.get("counter"),
+    )
+
+    if result.get("status") == "error":
+        return JSONResponse(status_code=400, content={"error": result["message"]})
+
+    if action == "BUY":
+        message = f"[webhook4] Buy executed for {symbol}"
+    elif action == "SELL":
+        message = f"[webhook4] Sell executed for {symbol}"
+    else:
+        message = f"[webhook4] Close executed for {symbol}"
+    return {"message": message, "result": result}
