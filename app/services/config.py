@@ -19,7 +19,7 @@ if not UPBIT_ACCESS_KEY or not UPBIT_SECRET_KEY:
 INITIAL_CAPITAL = 2_000_000  # 초기 자본 (원) — 프로그램 재시작 시 이 값으로 초기화
 FEE_BUY  = 0.0005            # 매수 수수료
 FEE_SELL = 0.0005            # 매도 수수료
-COUNTER_UNIT = 500_000
+COUNTER_UNIT = 200_000
 
 try:
     MAX_COUNTER = int(os.getenv("MAX_COUNTER", "2000"))
