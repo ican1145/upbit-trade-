@@ -5,6 +5,8 @@ import re
 import threading
 import time
 
+import pyupbit
+
 from app.clients.upbit_client import get_upbit_client
 from app.services.config import COUNTER_UNIT, FEE_BUY, FEE_SELL, MAX_COUNTER
 from app.services.state import (
@@ -21,7 +23,7 @@ from app.services.state import (
 
 PROFILE = "webhook4"
 MIN_ORDER_KRW = 5100
-GHOST_VOLUME_THRESHOLD = 1e-8
+DUST_VALUE_KRW = 1000
 _SYMBOL_PATTERN = re.compile(r"^KRW-[A-Z0-9]+$")
 _symbol_locks = {}
 _symbol_locks_guard = threading.RLock()
@@ -86,11 +88,17 @@ def _get_coin_balance(upbit, symbol: str) -> float:
     return float(balance)
 
 
-def _cleanup_ghost_positions(upbit, symbol: str) -> float:
+def _cleanup_ghost_positions(upbit, symbol: str):
     actual_volume = _get_coin_balance(upbit, symbol)
-    if actual_volume < GHOST_VOLUME_THRESHOLD:
+    actual_value_krw = 0.0
+    if actual_volume > 0:
+        current_price = pyupbit.get_current_price(symbol)
+        if not current_price:
+            raise RuntimeError("current price lookup failed")
+        actual_value_krw = actual_volume * float(current_price)
+    if actual_value_krw < DUST_VALUE_KRW:
         delete_symbol_positions(symbol)
-    return actual_volume
+    return actual_volume, actual_value_krw
 
 
 def _order_trades(upbit, order_result: dict, side: str):
@@ -113,10 +121,12 @@ def execute_buy(symbol: str, counter=None):
             upbit = get_upbit_client()
 
             # Balance lookup must happen before ownership checks.
-            actual_volume = _cleanup_ghost_positions(upbit, symbol)
+            actual_volume, actual_value_krw = _cleanup_ghost_positions(
+                upbit, symbol
+            )
 
             own_volume = float(get_total_volume(PROFILE, symbol))
-            if own_volume > 0 and actual_volume >= GHOST_VOLUME_THRESHOLD:
+            if own_volume > 0 and actual_value_krw >= DUST_VALUE_KRW:
                 return {
                     "status": "rejected",
                     "reason": "position_already_exists",
@@ -136,7 +146,7 @@ def execute_buy(symbol: str, counter=None):
                     "held_volume": holder["total_volume"],
                 }
 
-            if actual_volume >= GHOST_VOLUME_THRESHOLD:
+            if actual_value_krw >= DUST_VALUE_KRW:
                 return {
                     "status": "rejected",
                     "reason": "untracked_exchange_position",
