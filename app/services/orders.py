@@ -145,7 +145,12 @@ def _settle(client, order, reply):
         order.update(applied_volume=str(qty), applied_funds=str(funds), applied_fee=str(fee))
         state.commit_cycle_buy(order, store_number(avg), store_number(qty))
         if status == "cancel" and funds < order["amount"]:
-            raise RuntimeError("Partial purchase settled; residual budget released")
+            # Upbit truncates market buy volume to 8 decimals. Require dust at every fill price.
+            residual = order["amount"] - funds
+            unit = Decimal("1e-8")
+            if any(residual >= quantity(t["price"]) * unit or quantity(t["volume"]) % unit
+                   for t in trades):
+                raise RuntimeError("Partial purchase settled; residual budget released")
         return dict(status="ok", entry_price=float(avg), volume=float(qty))
 
     held = quantity(order["held_volume"])
